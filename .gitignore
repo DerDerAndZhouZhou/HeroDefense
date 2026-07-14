@@ -1,0 +1,38 @@
+# Unity generated folders
+engine/[Ll]ibrary/
+engine/[Tt]emp/
+engine/[Oo]bj/
+engine/[Ll]ogs/
+engine/[Uu]ser[Ss]ettings/
+engine/[Mm]emoryCaptures/
+engine/[Bb]uild/
+engine/[Bb]uilds/
+engine/.codely-cli/
+engine/.com-unity-codely.json
+
+# IDE and generated solution files
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.sln
+*.suo
+*.user
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# Local process artifacts and non-runtime references
+.superpowers/
+art_review/
+captures/
+tmp/
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini

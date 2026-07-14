@@ -1,0 +1,176 @@
+# 跃动小子录播复刻分析进度
+
+## 2026-07-13（原始守桥玩法重新取证）
+- SDD Task 4 已通过二轮独立审查：右路 4×8 使用规范槽位；Buff 门等待真实清场；Boss 等普通怪清空；结算锁存；EditMode 78/78、PlayMode 12 通过/3 个 Task 7 预留、Console 0；审查 0/0/0。
+- SDD Task 3 已通过二轮独立审查：真实 resolver 路径与调试路径统一经过 `LeftLaneController`；奖励生成即携带当前角色目标，抵达帧同步到角色位置后回收；EditMode 68/68、PlayMode 12 通过/3 个 Task 7 预留、Console 0；审查 0/0/0。
+- SDD Task 2 已通过独立审查：属性统一收口到 `RunContext + BuffEffectPipeline`；EditMode 65/65、PlayMode 11 通过/3 个 Task 7 预留、Console 0；审查 0 Critical / 0 Important / 2 Minor，Minor 已记入最终回归加固项。
+- SDD Task 1 已通过二轮独立审查：正式 8 怪波次与 8 槽一一对应；左/右分支互不串伤；Buff 门优先拦截；EditMode 62/62、focused PlayMode 1/1、Console 0；审查 Critical/Important/Minor 均为 0。
+- 已按确认规格使用 writing-plans 技能生成完整实施计划：`docs/superpowers/plans/2026-07-13-original-branch-complete-gameplay.md`，共 8 个带测试与审查门的任务；尚未开始改代码。
+- 用户已选择并确认 A：角色/队伍位于哪条分支，攻击就覆盖该分支完整宽度；左右分支不能同时受击。
+- 已将确认设计写入 `docs/superpowers/specs/2026-07-13-original-branch-lane-gameplay-design.md`，并将旧 17 列双路覆盖规格标记为废止。
+- 用户明确否决将“全宽攻击”解释为从玩家脚下开始的 17 列全屏弹幕；正确边界是原始守桥玩法中的分岔覆盖。
+- 已暂停继续生成或导入效果图；当前四画风 v2 只保留为历史草稿，不作为后续功能母版。
+- 已启动三路只读工作：原版公开视频/广告取证、现有 Unity 功能差距审计、成熟守桥玩法架构与测试矩阵设计。
+- 当前阶段不写实现代码；先完成规则消歧、设计文档和用户确认，再按完整状态机实施。
+
+## 2026-07-13（飞行/步行、人数 Buff 与全宽攻击）
+- `people_plus_1` 已接入开局三组 Buff：人数由 1 增至 2，上限 2；总射速由 4.8 提升为 9.6，攻击伤害仍只由攻击类 Buff 决定。
+- 开局表现场景支持一人/两人背对镜头飞行；落地战斗支持一人/两人并排行走，两名角色随左右按钮同步换位。
+- 自动攻击改为固定 17 列全宽弹幕，归一化横坐标严格覆盖 `-0.80~0.80`，与角色当前位于左道或右道无关。
+- 子弹逻辑池扩容到 512；表现场景增加视觉对象池；修复逻辑对象回收复用时可能出现的重复引用，并新增长时间弹幕回归测试。
+- 最终代码审查结果为 `APPROVED`，无 Critical/Important 问题；EditMode 54/54、PlayMode 13/13 全部通过，Unity Console 为 0 error / 0 warning。
+- 使用 imagegen 以非破坏方式生成国漫厚涂、低多边形国风、木刻版画、剪纸/纸雕四画风的开局与战斗图，共 8 张，统一放在 `art_review/shanhaijing_mainline/v2`，未导入 Unity。
+
+## 2026-07-13（可玩闭环抢救）
+- 针对用户对项目进度和 Unity 混乱画面的批评，停止继续规格循环，直接审计当前 Presenter 与 Scene。
+- 运行截图确认：开局与战斗均为混乱方块占位；所谓三列子弹是静态装饰，伤害实际由 Presenter 定时直接扣除；开局 Buff 未进入战斗属性。
+- `ShanhaijingGamePresenter` 已正式接入已有 Core：真实 `ProjectilePool + AutoFireController + CombatHitResolver`，子弹从玩家当前 x 生成并始终正前方飞行；玩家移动后旧弹不改方向。
+- 左路三障碍接入 `ObstacleQueueController`，HP 采用 3000/4500/6000，破坏后后续障碍前移，奖励飞向玩家并显示获得反馈。
+- 开局三组 Buff 现按 `攻击x2`/`攻击+2` 顺序真实修改基础攻击 18；战斗滚落宝石采用同一材质，射击固定 `+1`，经过右路后应用并更新 HUD。
+- 怪物改为每批 4 排×8 只连续生成；每排 3～4 种异兽混编，批次清空后才在下一批怪物、滚落 Buff 与终局 Boss 之间调度。
+- 修正 `ShanhaijingGamePresenter.cs.meta` 与 `BridgeDefenseGame.cs.meta` 的场景实际 GUID，消除干净重载后丢失脚本/按钮失效风险。
+- Unity 验证：Console 0 error / 0 warning；EditMode 54/54；PlayMode 从 4 项扩充到 6 项并 6/6 通过，新增真实 ChallengeButton `onClick`、真实子弹、开局 Buff 改攻击、4 排批次与 Buff 吸收测试。
+- 运行截图：`engine/Assets/Screenshots/playable_opening_dual_rope_20260713.png`、`playable_combat_real_projectiles_4x8_20260713.png`、`playable_buff_charge_feedback_20260713.png`。
+- 后台美术已完成清爽国漫、低模手办、朱砂木刻、纸雕机关四方向各开局/战斗 1 张，共 8 张，均未导入 Unity；总览为 `art_review/shanhaijing_mainline/v1/shanhaijing_four_styles_contact_sheet_v2.jpg`。
+- 主 Agent 复核：清爽国漫和低模手办战斗图满足 4排×8只硬计数；朱砂木刻/纸雕机关已足够评画风和构图，但怪物单排精确数量仍漂移，不能作为最终拆件母版，选中后必须用固定 8 槽局部精修。
+
+## 2026-07-11（三套世界观开局/战斗提案）
+- 用户要求团队讨论海岸守卫、军队守桥、山海经守石洞三套世界观，并在设计通过后为每套生成开局与战斗效果图，共 6 张。
+- 本轮先执行 brainstorming 设计门槛：保留单局核心逻辑，但分别重定义开局移动载体、战斗地形、左侧奖励载体、右侧敌群路线和落地追击规则；设计确认前不调用图像生成。
+- 已确认 `H:\ydxz` 仍非 Git 仓库；继续用计划文件、设计规格和产物清单跟踪，不初始化仓库。
+- 主线功能实施计划已写入 `docs/superpowers/plans/2026-07-11-guard-bridge-projectile-gate-core.md`，本轮按 TDD 实现子弹池与 Buff 门状态机，不触碰旧场景。
+- 已完成 `GuardBridge.Core.Combat`：固定容量 `ProjectilePool`、对象复用时新 ID、固定 x/纵向 progress 推进、越界回收，以及 `BuffGateController` 六状态迁移。
+- TDD 红灯已确认：生产类型未创建时 Unity 报 2 条 `GuardBridge.Core.Combat` namespace missing；实现后强制全量刷新成功。
+- Unity 最终验证为 22 passed / 0 failed / 0 skipped；Console 0 error / 0 warning。旧 `BridgeDefenseGame.cs`、场景和美术资源没有修改。
+- 三名后台主题负责人已完成 `01_coast_guard_brief.md`、`02_army_bridge_brief.md`、`03_shanhaijing_cave_brief.md`，均未生成图片、未修改 Unity。
+- 主 Agent 已将三份讨论稿合并为 `docs/superpowers/specs/2026-07-11-guard-bridge-three-world-concepts-design.md`；当前唯一待确认选择是军队采用“东方幻想甲胄·机关军阵”。
+- 用户已确认合并规格和东方幻想军阵方向；效果图实施计划保存为 `docs/superpowers/plans/2026-07-11-three-world-concept-images.md`，准备三主题并行生成。
+
+## 2026-07-11（风格探索与正式玩法底座）
+- 用户要求推翻 V4 当前画风，但保留已确认的桥面几何与编队规则；启动后台美术团队做联网风格调研、完整场景草案和交叉评审。
+- 已并行派出 1 名风格研究 Agent 与 2 名概念美术 Agent；首轮分别研究候选风格、生成国潮木刻/剪纸方向和低多边形玩具 3D 方向。
+- 已明确美术草案与 Unity 功能代码隔离，用户选定风格前不拆资源、不导入工程。
+- 主线开始编写正式玩法实施计划，第一批实现范围限定为纯 C# 进度记录、动态难度、确定性随机局配方和单路到双支路路径模型。
+- `git diff --stat` 仍不可用：`H:\ydxz` 不是 Git 仓库；继续通过文件清单、Unity 编译/测试结果和进度记录核验变更。
+- 已保存正式玩法底座实施计划 `docs/superpowers/plans/2026-07-11-guard-bridge-runtime-foundation.md`，并按 TDD 完成全部 4 个任务。
+- 新增 `GuardBridge.Core` 无 UnityEngine 依赖程序集和独立 EditMode 测试程序集；旧 `BridgeDefenseGame.cs`、场景与现有 Resources 未修改。
+- 已实现 `PlayerProgress`、`DifficultyDirector`、FNV-1a 稳定种子、xorshift32 随机源、配置型内容池、最多 32 次生成/安全保底、`RunRecipe` 可复现摘要和 `BridgePath`。
+- Unity 最终验证：新增跨 0～40 次挑战样本的属性测试后，14 个 EditMode 测试全部通过（14 passed / 0 failed / 0 skipped），Console 中 error/warning 均为 0。
+- 首轮美术已归档两张 941×1672 草案到 `art_review/style_exploration/v1`；一张偏清爽国漫，一张偏低模玩具，均未导入 Unity。第二轮朱砂木刻强化与纸雕机关方向已继续交由美术 Agent 生成。
+- 后台美术已完成 A 清爽国漫、B 低模手办、C 朱砂木刻、D 纸雕机关四套 941×1672 候选；B/D 经第二轮修复弹道、点击区、HP/道具和怪物可读性。
+- 三方交叉评审结论：上线稳定优先 `A > C > B > D`，品牌差异优先 `C > D > A > B`；四套均可用于用户选择视觉方向，但选中后仍需把分岔点统一校准到 V4 基准。
+- 已生成四联评审图 `art_review/style_exploration/v1/style_options_contact_sheet_v2.png` 和最终候选清单 `style_options_manifest_v1.md`；所有美术仍与 Unity 工程隔离。
+- 主 Agent 已原尺寸复核最终四联图：A/B/C/D 标签、角色、左右支路和核心战斗区无裁切；美术总监确认四套均足以让用户选择视觉方向。最终 Unity Console 再检查仍为 0 error / 0 warning。
+
+## 2026-07-09
+- 已确认录播文件可访问，大小约 1.54GB。
+- 已开始建立分析计划。
+- 已创建 `task_plan.md`、`findings.md`、`progress.md`。
+- 尝试使用 `ffmpeg/ffprobe` 失败，系统 PATH 中未安装或未配置；转为 Python/OpenCV 方案。
+- 已用 OpenCV 抽取 24 张总览关键帧，并生成 `captures/overview_contact_sheet.jpg`。
+- 已查看开局、低级门、战斗中段、后期数值膨胀、Boss 和换皮关卡画面。
+- 场景变化检测的随机 seek 版本过慢，已停止对应 Python 进程，准备改为顺序采样。
+- 已完成顺序采样场景变化检测，生成 `captures/scene_change_contact_sheet.jpg`。
+- 已确认结尾入口页结构，并写入 `replication_plan.md`。
+- 复刻分析计划已完成。
+- 用户确认开始第一版，要求美术参考原版观感。
+- 已创建 `docs/superpowers/specs/2026-07-09-bridge-defense-v1-design.md`。
+- 已创建 `docs/superpowers/plans/2026-07-09-bridge-defense-v1.md`。
+- 已创建 `engine/Assets/Scripts/BridgeDefenseGame.cs`，实现入口页、竖屏桥面、拖动队伍、数值门、敌阵、Boss、暂停/返回、胜负结算。
+- 已将 `BridgeDefenseGame` 挂到 `engine/Assets/Scenes/SampleScene.scene` 的 `BridgeDefenseRoot` 并保存场景。
+- 修复世界 Sprite 层级排序，避免桥面、紫雾、门、单位、特效互相覆盖；桥面截图恢复木色。
+- 修复敌人/Boss 血量世界文本类型为 `TextMesh`，并补充敌人 HP 实时刷新。
+- 将 Canvas 改为 `ScreenSpaceCamera` 绑定主相机，方便截图验证 UI 与世界同屏。
+- 调整入口页排版，避免标题、章节预览、奖励文本重叠。
+- Unity Console 验证 0 error / 0 warning；脚本验证 0 error，剩余 2 条性能提示不阻塞 V1。
+- 截图验证：`engine/Assets/Screenshots/bridge_defense_v1_entry_final_fixed.png`、`bridge_defense_v1_gameplay_final_fixed.png`、`bridge_defense_v1_result_final_fixed.png`。
+- MCP Play 自然时间在本次远程控制下没有稳定 tick；改用直接逻辑模拟验证完整链路，结果为 8 组门、4 波敌阵、1 个 Boss，最终 `phase=Result` 且 `victory=True`。
+- 用户反馈 V1 对局内美术无法验收，确认先做方案 2：工程内原创美术资源包；若仍不合格再继续 AI 位图精修方案 3。
+- 已新增 `tools/GenerateBridgeDefenseV2Art.ps1`，用于生成 V2 对局 PNG 资源。
+- 已生成 `engine/Assets/Resources/BridgeDefenseV2/` 资源包：桥面、边桩、边绳、蓝/红强化门、5 阶小兵、僵尸敌人、Boss、金/绿光效、紫雾、奖励图标等。
+- 已改 `engine/Assets/Scripts/BridgeDefenseGame.cs`：优先加载 `Resources/BridgeDefenseV2`，替换对局内桥面、边绳、门、小兵、敌人、Boss、光效，并保留旧程序纹理回退。
+- 已修复 `GameplayHud` 根 RectTransform 未全屏导致 UI 集中在屏幕中部的问题；将人数/攻击移到顶部状态区，左侧奖励改为图标+文字，避免挡住队伍。
+- 已放大 V2 小兵并调整阵列间距，增强高人数时的人潮效果。
+- V2 编译验证：Unity Console 0 error；脚本验证 0 error，仍有 2 条非阻塞性能提示。
+- V2 截图验证：`engine/Assets/Screenshots/bridge_defense_v2_gameplay_final.png`、`bridge_defense_v2_crowd_final.png`、`bridge_defense_v2_result_final.png`。
+- V2 完整链路模拟通过：8 组门、4 波敌阵、1 个 Boss，最终 `phase=Result`、`victory=True`、`count=207`、`attack=152770`。
+- 用户再次明确正确玩法为“攻击桥面来的敌人”，要求重新深度研究并先完全参考美术资源再替换，不能继续跑酷结构。
+- 已新增 `tools/GenerateBridgeDefenseV3Art.ps1`，生成 `engine/Assets/Resources/BridgeDefenseV3/`：木桥背景、金/白兵、黄色攻击火柱、僵尸阵、红伞平台、Boss、奖励塔、强化图标、命中特效。
+- 已重写 `engine/Assets/Scripts/BridgeDefenseGame.cs` 为 V3 守桥战斗：入口页、强化二选一、底部军团拖动横向瞄准、桥面目标从上方压下、持续火柱攻击、奖励成长、Boss、暂停/返回、胜负结算。
+- 已修复 V3 初版数值过快问题：完整局从约 10 秒拉长到约 79 秒，第一波、中段红伞阵、后段大目标和 Boss 均有可观察停留。
+- 已修复强化选项中文 TextMesh 显示不稳定问题：改为生成带文字 PNG 图标 `boost_attack_x2_v3.png`、`boost_attack_plus5_v3.png`、`boost_count_184_v3.png`、`boost_attack_1200_v3.png`。
+- 已修复自动复盘重开时上一局残影问题：清场对象销毁前先 `SetActive(false)`。
+- V3 最终编译验证：Unity Console 0 error。
+- V3 最终自动复盘：完整局 `phase=Result`、`count=534`、`attack=27800`、`elapsed=78.8` 秒。
+- V3 最终截图复盘：`captures/v3_final_review_contact_sheet.jpg`，关键单帧在 `engine/Assets/Screenshots/v3_finalseq_*.png`。
+
+## 2026-07-11
+- 用户反馈 Play 后“挑战”按钮点击无响应，并要求暂停继续制作低质量 UI/美术，先审计原片资源。
+- 静态检查与 UnityMCP 运行检查确认：按钮已绑定 `StartChallenge()`、Canvas 有 `GraphicRaycaster`，但没有 `EventSystem/InputModule`，因此点击事件不会分发。本轮按用户要求未修改代码。
+- 原录播旧路径当前不存在；确认 H 盘仍保留 24 张总览关键帧和 24 张场景变化关键帧，分辨率均为 2160×3840。
+- 已建立 UI 与美术资源分类清单：`docs/reference_ui_inventory.md`。
+- 已从原片关键帧提取 15 张 UI 对照图到 `captures/reference_ui/`。
+- 已生成 UI 总览接触表：`captures/reference_ui/reference_ui_contact_sheet.jpg`。
+- 已按用户批准的 A 方案修复挑战按钮：`BridgeDefenseGame.cs` 新增 `EnsureEventSystem()`，自动创建唯一的 `EventSystem + StandaloneInputModule`。
+- Unity 脚本验证为 0 error；编译结束后 Console 0 error / 0 warning。
+- Play 模式检测：`count=1; EventSystem:legacy=True:active=True`。
+- 指针事件链验证：挑战进入对局、暂停弹窗、继续恢复、确认返回入口全部通过。
+- 验证截图：`engine/Assets/Screenshots/challenge_button_fixed_gameplay.png`、`challenge_button_fixed_pause.png`、`challenge_button_fixed_return.png`。
+- Windows窗口捕获返回 `SetIsBorderRequired failed (0x80004002)`，未盲点坐标；用户可在 Game 视图进行最终物理点击复验。
+- 用户正式命名项目为《守桥大战》，并重新定义完整玩法：双绳滑行收集 Buff → 桥面左右双通道自动射击；左路障碍奖励队列，右路怪物压力线与可射击强化的 Buff 门。
+- 已启动两个并行子 Agent：现有 Unity 工程/小游戏平台审计，以及《向僵尸开炮》数值公开资料调查。
+- 已确认当前工程核心代码仍是单个 1216 行 `BridgeDefenseGame.cs`；工程名、横屏分辨率、单场景和缺少小游戏发布 SDK 均需在正式架构阶段处理。
+- 美术子 Agent 已完成 `art_review/ui_batch_a/ui_batch_a_overview_v1.png`，仅供评审，尚未导入 Unity。
+- 已浏览并记录微信小游戏转换 SDK、团结引擎微信平台、抖音 Unity WebGL/StarkSDK、抖音模拟器与竖屏配置等官方资料。
+- 已检索《向僵尸开炮》数值资料：确认可借鉴 `0.24` 基础枪伤系数、局内子弹伤害 `+60%`、穿透/齐射与伤害权衡、百分比攻击力乘区；普通怪逐关 HP/速度/出生间隔没有可靠公开全表，后续采用自建压力预算模型。
+- 已完成旧 `BridgeDefenseGame.cs` 运行逻辑拆解：确认当前是直接伤害 tick + 装饰火力流，并非真实子弹；左侧奖励目标和右侧敌人也没有独立队列/追击规则，因此正式方案按模块化重建处理，只复用显示辅助与可用美术参考。
+- 工程审计子 Agent 已完成只读核验：推荐采用模块化单体、双通道一维战斗逻辑、MonoBehaviour 表现层、对象池和独立平台适配层；确认当前构建目标仍为 Windows，微信/抖音发布 SDK 均缺失，且运行时造 UI、逐 Sprite 新材质、同步 Resources 与动态系统字体均需淘汰。
+- 数值研究子 Agent 已完成：已把官方可确认系数、社区实测与项目推演分层；形成约 76~80 秒的首关 v0.1（11 秒绳索、8 个桥面小波、3 座射击强化门、6 个障碍与 Boss），并明确没有可公开复核的原作逐关 HP/移速/门阈值全表。
+- 用户否决固定关卡/固定波次口径：正式方向改为单一挑战入口、受约束随机内容池、持久化挑战次数与通关次数并动态调难；此前首关 v0.1 仅保留为历史推演，不再作为实现规格。
+- Buff 门修正为阻挡型实体：子弹命中门后停止并增加门上数值，角色经过门时才结算。
+- 美术生产顺序调整为先生成入口、双绳、桥面左右路、Buff 门、胜利和失败等完整 9:16 场景效果图；经用户确认后再拆分生成单件资源，当前 UI 总览板仅作为材质参考。
+- 用户选择动态难度方案 A：在挑战/通关两个累计数之外，隐藏记录最近 5 局结果，对下一局随机池预算做小幅修正，不采用局内实时 Director。
+- 用户确认通关定义：每局约 70~90 秒随机内容结束后出现终局 Boss，击杀 Boss 计通关；不是固定关卡/波次结构。
+- 用户确认 Buff 门增长规则：每发有效子弹固定使门值 `+1`，子弹被门阻挡，不采用伤害换算。
+- 用户修正 Buff 门进场条件：门事件触发后暂停新增怪物，但不清场；等待玩家自然杀完现存怪物后才生成门，门结算完再恢复刷怪。
+- 用户选择场景效果图方案 A：8 张均按完整游戏截图制作，包含世界场景、角色、怪物、特效、HUD 和 UI；已据此写入正式设计规格 `docs/superpowers/specs/2026-07-11-guard-bridge-single-mode-random-design.md`，等待用户书面审阅。
+- 已完成规格自检：未发现 TODO/TBD、固定关卡/波次残留、Buff 门穿透或强制清怪等矛盾；随机难度、门状态机、终局 Boss、8 张完整效果图和拆件审批门均一致。工作区不是 Git 仓库，因此无法执行技能要求的设计文档提交，本轮未擅自初始化仓库。
+- 用户已书面确认正式规格。根据“美术先于资源拆分”的顺序，已创建独立执行计划 `docs/superpowers/plans/2026-07-11-guard-bridge-scene-concept-art.md`；运行时重构将作为后续独立计划，不与本轮概念图生成混做。
+- 已完成场景美术计划自检：8 个输出文件命名连续一致，桥面母版审批门、每图独立 image_gen 调用、准确中文后期合成、1080×1920 输出、SHA256/manifest 与禁止提前拆件均覆盖；补齐了合成器的完整可执行代码，未留下 TODO/TBD。
+- 美术子 Agent 已完成桥面双路母版 V1、视觉规范、manifest 与中文合成器；主 Agent 复核后仅调整顶部文字坐标，保留原始 V1 并生成 `02_bridge_combat_review_v2.png`。V2 为 1080×1920，左障碍、右怪物、底部角色、真实弹道和 HUD 均清楚，等待用户审批怪物比例与整体方向。
+- 用户用红框纠正母版：近景必须是一条公共宽路，画面中段之后才分成左右支路；玩家横向移动但始终正面朝前，子弹必须垂直平行前进，不能像 V2 那样斜向追踪右路目标。正式规格、场景计划和视觉规范已同步修正，V2 不再作为可批准母版。
+- 已并排检查用户标注图与干净 source：确认分流线约位于画面高度 55%，编辑将针对干净 source 移除该线以下的中央隔断、补成连续桥板，并把全部弹道改为严格平行向上；红框和文字不进入图像生成输入的保留内容。
+- 美术子 Agent 已完成 `02_bridge_combat_source_v3.png` 与 1080×1920 的 `02_bridge_combat_review_v3.png`；主 Agent 复核确认连续近景桥面、上方 Y 分流、固定朝上角色和三列平行直弹道均成立，无需 V4。SHA256 已写入 manifest，仍未生成其余七图或修改 engine。
+- 用户未批准 V3 为最终母版，并新增三项硬约束：桥体扩宽至约 84% 画布宽；所有左侧障碍/道具完全留在分岔后左支路；右侧普通小怪每排 4 只、Boss 每排 1 只。规格、执行计划和视觉规范已同步更新，下一版继续保持单近路/Y分岔/直线弹道。
+- V4 已生成并合成：`02_bridge_combat_source_v4.png`、`02_bridge_combat_review_v4.png`。主 Agent 本地核验尺寸、哈希和 manifest 均一致；桥宽、左支路边界、2×4 小怪编队、无 Boss、直线弹道全部通过。子 Agent 仅在最终消息回传时网络断线，文件无需重做。
+- 三套世界观开局图与首轮战斗图已生成并归档到 `art_review/world_concepts/v1`，未导入 Unity；已生成 3×2 草案接触表 `world_concepts_contact_sheet_v1_draft.png`。
+- 首轮美术 QA：海岸战斗误为 4 排敌人与车上战斗；军阵结构/2×4 计数通过但弹丸偏连续光束；山海经战斗误为每排 5 只。修正版已向三个美术 Agent 派发，但 imagegen 使用额度在生成前耗尽，保留首轮草案等待额度恢复后重出。
+- 已完成左路障碍队列与右路敌群推进核心：队首才可受击、前移期间锁伤害、奖励飞行到账才返回、普通怪严格 4 只成排、Boss 独占、分岔后才横向追击、触线锁存失败。全套 EditMode 29/29 通过。
+- 已完成自动开火与命中分流核心：当前玩家 x 居中发射、旧弹 x 固定、射速节奏、满池安全降级、共享路段不误伤、左障碍/右最近敌人/Buff 门命中。全套 EditMode 34/34 通过。
+- 已完成主题无关开局控制器：滑索、驾车和神兽坠落共用双通道逻辑；开始时挑战次数只增加一次；三组 Buff 按当前通道顺序收集；终点才开放桥面。全套 EditMode 37/37 通过，Unity Console 0 error / 0 warning。
+- 已完成桥面左右移动核心：左右点击只修改目标点，角色按速度平滑横移且不会越界/过冲；朝向保持 `(0,1)`，自动开火读取当前 x，旧子弹不跟随。全套 EditMode 40/40 通过，Unity Console 0 error / 0 warning。
+- 已读取用户三张新标注图并完成视觉规则转写：山谷俯冲、背身角色、动态云层、远小近大 Buff/角色、云雾揭示山谷、等宽公共区/分岔、左 2 宝石+3 石头、右 8 怪混编波次、随机宝石事件和 Boss 数值血量。
+- Unity 只读审计确认用户“看不到修改”的原因：`SampleScene` 仍只挂旧 `BridgeDefenseGame`，此前新增 `GuardBridge.Core` 尚无 MonoBehaviour 表现层入口。当前未改场景，等待山海经正式主线设计批准后切换 Presenter。
+- 用户确认方案 A：新增 `ShanhaijingGamePresenter` 接管现有场景，停用但不删除旧 `BridgeDefenseGame`。已写入正式规格 `docs/superpowers/specs/2026-07-11-shanhaijing-mainline-presentation-design.md`。
+- 规格自检完成：未发现 TODO/TBD；8 张四画风效果图、远小近大统一曲线、55%～90% 云雾揭示、临时数值、等宽几何、左 2 宝石+3 石头、右 8 怪混编、随机事件、Boss 数值血量、Presenter 边界与 EditMode/PlayMode 验收均已覆盖。
+- 用户书面确认山海经主线规格。已使用 writing-plans 技能创建 9 任务实施计划 `docs/superpowers/plans/2026-07-12-shanhaijing-mainline-unity.md`，包含 Core TDD、Presenter 接管、PlayMode、5 张运行截图、四风格 8 图、接触表和 manifest。
+- 实施计划自检通过：572 行；无 TODO/TBD/模糊占位；类型签名、文件路径、数值、阈值、图像提示词、测试命令与验收产物完整对应正式规格。
+# 2026-07-13 Task 8 implementation start
+- Read the complete Task 8 brief, Task 8 plan section, approved original-branch gameplay spec, and Tasks 5-7 implementation reports.
+- Verified `.superpowers/sdd/task-8-before` hashes match the current legacy/runtime and CompleteRun test baseline before Task 8 edits.
+- Unity MCP preflight: one ready `engine@7066d0eb` instance, Tuanjie 2022.3.62t6, SampleScene idle, no custom project tools.
+- Status: Task 8 implementation in progress; independent review pending. Phase 28 and art remain locked.
+- TDD RED compile after adding Task 8 tests: 2 test-code errors (`Object` ambiguity and one IEnumerator path without a yield); fixed only those test lines, then refresh/compile reached 0 errors and 0 warnings.
+- Focused `CompleteRunSimulationTests`: 2/2 passed in 0.9269219s. The first test executes exactly 256 recipes across new-player/repeated-failure/mixed/repeated-win profiles; the second proves 60Hz/30Hz/irregular-hitch equivalence and max two-person fire behavior.
+- First focused CompleteRun PlayMode attempt was invalidated by concurrent Task 7 Presenter edits during the run; raw RED still preserved. Awaiting a stable Task 7 handoff before diagnosing or changing Task 8 PlayMode tests.
+- After Task 7 released Unity, isolated RED proved global `GameObject.Find("ChallengeButton")` selected the old prototype UI instead of the formal `ShanhaijingCanvas`; test pointer dispatch now resolves only active buttons under the formal Canvas.
+- Task 8 final local verification: deterministic matrix/fixed-step focused EditMode 2/2; real-button CompleteRun PlayMode 3/3; full EditMode 114/114; full PlayMode 26/26; zero skipped; Console 0 errors / 0 warnings.
+- Task 8 implementation is complete but independent review is pending. Phase 28 is not marked complete and art remains locked. WeChat/Douyin SDK storage/build adapters remain future platform work.
+- Task 8 first independent review returned C0/I1/M0: 60/30/irregular stress observed requests and final clears but did not prove every normal-enemy request entered the resolver.
+- I1 test remediation now stores every requested VolleyIntent and replays it through the exact LaneAttackSystem passed to RunSession; every replay must report AlreadyResolved=true and resolved unique count must equal requested unique count. No production file changed.
+- Remediation verification: focused EditMode 2/2, full EditMode 114/114, full PlayMode 26/26, zero skipped, Console 0 errors / 0 warnings.
+- Task 8 independent review round 2 approved with Critical 0 / Important 0 / Minor 0. Phase 28 is complete and the next concept-art task is unlocked; WeChat/Douyin SDK storage/build adapters remain a separate future workstream.
+# 2026-07-14 Team-mode planning
+- Dispatched three read-only specialists: Unity official collaboration practices, playable rescue audit, and four-role delivery design.
+- Official-source review completed for multi-scene collaboration, UnityYAMLMerge, and EditMode/PlayMode test separation.
+- Proposed next decision: select the playable-rescue team model before any further implementation changes.
