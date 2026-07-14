@@ -31,6 +31,7 @@ engine/.com-unity-codely.json
 art_review/
 captures/
 tmp/
+.worktrees/
 
 # OS files
 .DS_Store
